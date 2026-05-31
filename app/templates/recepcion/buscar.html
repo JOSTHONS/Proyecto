@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}Recibir equipo — {{ empresa_nombre }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Recibir equipo</h1>
+    <p class="page-subtitle">Busca al cliente por teléfono, nombre, RFC o serie/IMEI de un equipo anterior.</p>
+</div>
+
+<div class="card" style="max-width: 640px;">
+    <form method="POST" action="{{ url_for('recepcion.procesar_busqueda') }}" novalidate>
+        <input type="hidden" id="cliente_id" name="cliente_id" value="">
+
+        <div class="field" style="position: relative;">
+            <label class="field-label" for="busqueda">
+                Buscar cliente
+                <span class="help-icon" data-help="Puedes teclear: 10 dígitos = teléfono, nombre/apellido, IMEI/serie de equipo previo, o RFC para facturación.">?</span>
+            </label>
+            <input
+                type="text"
+                id="busqueda"
+                class="field-input"
+                placeholder="Teléfono, nombre, RFC, IMEI..."
+                autocomplete="off"
+                autofocus
+                style="font-size: 1.1rem; padding: var(--space-4);"
+            >
+            <div id="resultados-autocomplete" class="autocomplete-results" style="display:none;"></div>
+            <div class="field-help">Si no encuentras al cliente, abajo tienes el botón para registrarlo nuevo.</div>
+        </div>
+
+        <input type="tel" id="telefono" name="telefono" style="display:none;"
+               pattern="\d{10}" maxlength="10">
+
+        <div style="display: flex; gap: var(--space-3); margin-top: var(--space-4);">
+            <a href="{{ url_for('recepcion.cliente_nuevo') }}" class="btn btn-secondary btn-block">
+                Cliente nuevo (no encontrado)
+            </a>
+        </div>
+    </form>
+</div>
+
+<a href="{{ url_for('dashboard.home') }}" class="btn btn-ghost" style="margin-top: var(--space-6);">
+    ← Volver al inicio
+</a>
+
+<script src="{{ url_for('static', filename='js/validaciones.js') }}"></script>
+<script src="{{ url_for('static', filename='js/autocomplete.js') }}"></script>
+<script src="{{ url_for('static', filename='js/tooltips.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const inputBusqueda = document.getElementById('busqueda');
+  const resultadosEl = document.getElementById('resultados-autocomplete');
+  const clienteIdInput = document.getElementById('cliente_id');
+
+  crearAutocomplete({
+    input: inputBusqueda,
+    endpoint: '/api/buscar-cliente',
+    resultsContainer: resultadosEl,
+    minLength: 2,
+    renderItem: (item) => {
+      let html = '<div class="autocomplete-name"><strong>' + item.nombre_completo + '</strong></div>';
+      html += '<div class="autocomplete-detail">📞 ' + item.telefono;
+      if (item.email) html += ' · ' + item.email;
+      if (item.tiene_factura) html += ' · <span class="badge badge-success">Factura</span>';
+      html += '</div>';
+      return html;
+    },
+    onSelect: (item) => {
+      // Llenar el cliente_id y enviar el form
+      clienteIdInput.value = item.id;
+      inputBusqueda.value = item.nombre_completo;
+      // Auto-submit
+      document.querySelector('form').submit();
+    },
+  });
+
+  // Si captura 10 dígitos y presiona Enter sin seleccionar de autocomplete, va por teléfono
+  inputBusqueda.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && /^\d{10}$/.test(inputBusqueda.value.trim())) {
+      e.preventDefault();
+      document.getElementById('telefono').value = inputBusqueda.value.trim();
+      document.querySelector('form').submit();
+    }
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>403 — Sin permisos</title>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+    <div class="error-shell">
+        <div>
+            <div class="error-code">403</div>
+            <h1 class="error-title">No tienes acceso a esto</h1>
+            <p class="error-text">Tu rol no permite ver esta sección. Si crees que es un error, habla con el dueño.</p>
+            <a href="{{ url_for('dashboard.home') }}" class="btn btn-primary">Volver al inicio</a>
+        </div>
+    </div>
+</body>
+</html>

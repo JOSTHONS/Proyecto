@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}Cobrar orden #{{ orden.folio }} — {{ empresa_nombre }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Cobrar y entregar</h1>
+    <p class="page-subtitle">
+        Orden <span class="mono">#{{ orden.folio }}</span> ·
+        {{ orden.equipo.propietario.nombre_completo }} ·
+        {{ orden.equipo.descripcion_corta }}
+    </p>
+</div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: var(--space-4); max-width: 880px;">
+
+    {# --- Formulario de pago --- #}
+    <form method="POST" action="{{ url_for('ordenes.cobrar', orden_id=orden.id) }}">
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">Registrar pago final</div>
+            </div>
+
+            <div class="field">
+                <label class="field-label" for="monto">Monto a cobrar</label>
+                <input type="number" step="0.01" min="0" name="monto" id="monto"
+                       class="field-input mono"
+                       value="{{ '%.2f'|format(orden.saldo|float) }}"
+                       required autofocus
+                       style="font-size: 1.5rem; padding: var(--space-4);">
+                <div class="field-help">El saldo pendiente está prellenado. Si el cliente paga menos, edita el monto.</div>
+            </div>
+
+            <div class="field">
+                <label class="field-label" for="metodo">Método de pago</label>
+                <select name="metodo" id="metodo" class="field-input" required>
+                    <option value="efectivo">Efectivo</option>
+                    <option value="tarjeta">Tarjeta</option>
+                    <option value="transferencia">Transferencia</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label class="field-label" for="notas">Notas (opcional)</label>
+                <input type="text" name="notas" id="notas" class="field-input"
+                       placeholder="Referencia, autorización, etc.">
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block"
+                    style="margin-top: var(--space-4); font-size: 1.05rem; padding: var(--space-4);">
+                Registrar pago y marcar entregado
+            </button>
+        </div>
+    </form>
+
+    {# --- Resumen --- #}
+    <div class="card" style="background: var(--surface-2); border: none; height: fit-content;">
+        <div class="card-header">
+            <div class="card-title">Resumen</div>
+        </div>
+        <div class="total-row" style="display: flex; justify-content: space-between; padding: var(--space-2) 0; font-size: 0.9rem;">
+            <span style="color: var(--text-muted);">Costo total</span>
+            <span class="mono">{{ orden.costo_total|mxn }}</span>
+        </div>
+        <div class="total-row" style="display: flex; justify-content: space-between; padding: var(--space-2) 0; font-size: 0.9rem;">
+            <span style="color: var(--text-muted);">Ya pagado</span>
+            <span class="mono">{{ orden.total_pagado|mxn }}</span>
+        </div>
+        <div style="border-top: 1px solid var(--border); margin-top: var(--space-2); padding-top: var(--space-3); display: flex; justify-content: space-between; font-weight: 600;">
+            <span>Saldo</span>
+            <span class="mono" style="font-size: 1.2rem;">{{ orden.saldo|mxn }}</span>
+        </div>
+
+        {% if orden.quiere_factura %}
+        <div style="margin-top: var(--space-6); padding: var(--space-3); background: var(--warning-soft); border-radius: var(--radius-sm); font-size: 0.85rem;">
+            <strong>⚠ Cliente pidió factura</strong><br>
+            Asegúrate de pedir RFC, razón social, uso CFDI y régimen fiscal antes de cerrar.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<a href="{{ url_for('ordenes.detalle', orden_id=orden.id) }}" class="btn btn-ghost" style="margin-top: var(--space-4);">
+    ← Cancelar
+</a>
+{% endblock %}

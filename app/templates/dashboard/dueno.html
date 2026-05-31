@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}Resumen — {{ empresa_nombre }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Resumen de hoy</h1>
+    <p class="page-subtitle">Operación del día y estado del taller</p>
+</div>
+
+{# KPIs principales #}
+<div class="stat-grid">
+    <div class="stat">
+        <div class="stat-label">Ingresos del día</div>
+        <div class="stat-value" style="color: var(--accent);">{{ ingresos_hoy|mxn }}</div>
+        <div class="stat-meta">Cobros confirmados hoy</div>
+    </div>
+    <div class="stat">
+        <div class="stat-label">Órdenes recibidas</div>
+        <div class="stat-value">{{ ordenes_hoy|length }}</div>
+        <div class="stat-meta">Equipos que entraron hoy</div>
+    </div>
+    <div class="stat">
+        <div class="stat-label">Activas en taller</div>
+        <div class="stat-value">{{ total_activas }}</div>
+        <div class="stat-meta">En cualquier estado de reparación</div>
+    </div>
+    <div class="stat">
+        <div class="stat-label">Listas para entrega</div>
+        <div class="stat-value">{{ listas|length }}</div>
+        <div class="stat-meta">Esperando a que el cliente pase</div>
+    </div>
+</div>
+
+{# Actividad del día #}
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">Actividad de hoy</div>
+        <div class="card-hint">{{ ordenes_hoy|length }} {{ 'movimiento' if ordenes_hoy|length == 1 else 'movimientos' }}</div>
+    </div>
+
+    {% if ordenes_hoy %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Folio</th>
+                <th>Cliente</th>
+                <th>Equipo</th>
+                <th>Estado</th>
+                <th style="text-align: right;">Total</th>
+                <th style="text-align: right;">Pagado</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for orden in ordenes_hoy %}
+            <tr>
+                <td class="mono">#{{ orden.folio }}</td>
+                <td>{{ orden.equipo.propietario.nombre_completo }}</td>
+                <td>{{ orden.equipo.descripcion_corta }}</td>
+                <td>
+                    {% if orden.estatus == EstadoOrden.ENTREGADO %}
+                        <span class="badge badge-success">{{ orden.estatus_label }}</span>
+                    {% elif orden.estatus == EstadoOrden.LISTO_ENTREGA %}
+                        <span class="badge badge-accent">{{ orden.estatus_label }}</span>
+                    {% elif orden.estatus in [EstadoOrden.CANCELADO, EstadoOrden.NO_TIENE_REPARACION] %}
+                        <span class="badge badge-danger">{{ orden.estatus_label }}</span>
+                    {% else %}
+                        <span class="badge">{{ orden.estatus_label }}</span>
+                    {% endif %}
+                </td>
+                <td class="mono" style="text-align: right;">{{ orden.costo_total|mxn }}</td>
+                <td class="mono" style="text-align: right; color: var(--text-muted);">{{ orden.total_pagado|mxn }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty">
+        <div class="empty-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
+        </div>
+        <div class="empty-title">Sin movimientos hoy</div>
+        <div class="empty-text">Cuando entren equipos o se hagan cobros, aparecerán aquí.</div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

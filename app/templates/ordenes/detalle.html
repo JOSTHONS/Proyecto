@@ -1,0 +1,247 @@
+{% extends 'base.html' %}
+{% block title %}Orden #{{ orden.folio }} — {{ empresa_nombre }}{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display: flex; align-items: center; justify-content: space-between;">
+    <div>
+        <h1 class="page-title">Orden <span class="mono">#{{ orden.folio }}</span></h1>
+        <p class="page-subtitle">
+            Recibida el {{ orden.fecha_recibido|fecha }}
+        </p>
+    </div>
+    <div style="display: flex; gap: var(--space-2);">
+        <a href="{{ url_for('ordenes.ticket', orden_id=orden.id) }}" class="btn btn-secondary" target="_blank">
+            Ver ticket
+        </a>
+        {% if current_user.es_cajero() and orden.estatus != EstadoOrden.ENTREGADO %}
+        <a href="{{ url_for('ordenes.cobrar', orden_id=orden.id) }}" class="btn btn-primary">
+            Cobrar y entregar
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+{# --- Banner del estado actual --- #}
+<div class="state-banner">
+    <div>
+        <div class="state-banner-label">Estado actual</div>
+        <div class="state-banner-value">
+            {% if orden.estatus == EstadoOrden.ENTREGADO %}
+                <span class="badge badge-success">{{ orden.estatus_label }}</span>
+            {% elif orden.estatus == EstadoOrden.LISTO_ENTREGA %}
+                <span class="badge badge-accent">{{ orden.estatus_label }}</span>
+            {% elif orden.estatus in [EstadoOrden.CANCELADO, EstadoOrden.NO_TIENE_REPARACION] %}
+                <span class="badge badge-danger">{{ orden.estatus_label }}</span>
+            {% elif orden.estatus in [EstadoOrden.ESPERANDO_AUTORIZACION, EstadoOrden.ESPERANDO_REFACCION] %}
+                <span class="badge badge-warning">{{ orden.estatus_label }}</span>
+            {% else %}
+                <span class="badge badge-info">{{ orden.estatus_label }}</span>
+            {% endif %}
+        </div>
+    </div>
+    {% if orden.fecha_promesa %}
+    <div>
+        <div class="state-banner-label">Promesa</div>
+        <div class="state-banner-value">{{ orden.fecha_promesa|fecha }}</div>
+    </div>
+    {% endif %}
+    {% if orden.tecnico_asignado_id %}
+    <div>
+        <div class="state-banner-label">Técnico</div>
+        <div class="state-banner-value">
+            {% set t = tecnicos|selectattr('id', 'equalto', orden.tecnico_asignado_id)|first %}
+            {{ t.nombre_completo if t else 'N/A' }}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{# --- Acciones de técnico/dueño --- #}
+{% if (current_user.es_tecnico() or current_user.es_dueno()) and orden.esta_activa %}
+<div class="card" style="margin-bottom: var(--space-4);">
+    <div class="card-header">
+        <div class="card-title">Cambiar estado</div>
+    </div>
+    <form method="POST" action="{{ url_for('ordenes.cambiar_estado', orden_id=orden.id) }}"
+          style="display: flex; gap: var(--space-3); align-items: end; flex-wrap: wrap;">
+        <div class="field" style="flex: 1; min-width: 220px; margin-bottom: 0;">
+            <label class="field-label" for="estado">Nuevo estado</label>
+            <select name="estado" id="estado" class="field-input" required>
+                <option value="">— Selecciona —</option>
+                {% for est in EstadoOrden.ACTIVOS + EstadoOrden.CERRADOS %}
+                    {% if est != orden.estatus %}
+                    <option value="{{ est }}">{{ EstadoOrden.label(est) }}</option>
+                    {% endif %}
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field" style="flex: 2; min-width: 280px; margin-bottom: 0;">
+            <label class="field-label" for="nota">Nota (opcional)</label>
+            <input type="text" name="nota" id="nota" class="field-input"
+                   placeholder="Ej: cliente autorizó por WhatsApp">
+        </div>
+        <button type="submit" class="btn btn-primary">Actualizar</button>
+    </form>
+</div>
+{% endif %}
+
+{# --- Asignación de técnico (solo dueño) --- #}
+{% if current_user.es_dueno() and orden.esta_activa %}
+<div class="card" style="margin-bottom: var(--space-4);">
+    <div class="card-header">
+        <div class="card-title">Asignar técnico</div>
+    </div>
+    <form method="POST" action="{{ url_for('ordenes.asignar_tecnico', orden_id=orden.id) }}"
+          style="display: flex; gap: var(--space-3); align-items: end;">
+        <div class="field" style="flex: 1; margin-bottom: 0;">
+            <select name="tecnico_id" class="field-input">
+                <option value="ninguno">— Sin asignar —</option>
+                {% for t in tecnicos %}
+                <option value="{{ t.id }}" {% if t.id == orden.tecnico_asignado_id %}selected{% endif %}>
+                    {{ t.nombre_completo }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-secondary">Guardar</button>
+    </form>
+</div>
+{% endif %}
+
+{# --- Datos del cliente y equipo --- #}
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-bottom: var(--space-4);">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Cliente</div>
+        </div>
+        <dl class="data-list">
+            <dt>Nombre</dt><dd>{{ orden.equipo.propietario.nombre_completo }}</dd>
+            <dt>Teléfono</dt><dd class="mono">{{ orden.equipo.propietario.telefono }}</dd>
+            <dt>Email</dt><dd>{{ orden.equipo.propietario.email or '—' }}</dd>
+            {% if orden.equipo.propietario.calle %}
+            <dt>Dirección</dt><dd>{{ orden.equipo.propietario.direccion_completa }}</dd>
+            {% endif %}
+        </dl>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Equipo</div>
+            {% if orden.equipo.es_apple %}
+                <span class="badge badge-accent">Apple</span>
+            {% endif %}
+        </div>
+        <dl class="data-list">
+            <dt>Modelo</dt><dd>{{ orden.equipo.descripcion_corta }}</dd>
+            {% if orden.equipo.numero_modelo %}
+            <dt>Número de modelo</dt><dd class="mono">{{ orden.equipo.numero_modelo }}</dd>
+            {% endif %}
+            <dt>Serie / IMEI</dt><dd class="mono">{{ orden.equipo.imei or orden.equipo.serie or '—' }}</dd>
+            {% if orden.equipo.apple_care_activo is not none %}
+            <dt>AppleCare</dt><dd>{{ 'Activo' if orden.equipo.apple_care_activo else 'No tiene' }}</dd>
+            {% endif %}
+            {% if orden.password_equipo %}
+            <dt>Contraseña</dt><dd class="mono">{{ orden.password_equipo }}</dd>
+            {% endif %}
+        </dl>
+    </div>
+</div>
+
+{# --- Falla, diagnóstico, dinero --- #}
+<div class="card" style="margin-bottom: var(--space-4);">
+    <div class="card-header">
+        <div class="card-title">Diagnóstico</div>
+    </div>
+    <dl class="data-list">
+        <dt>Falla reportada</dt>
+        <dd>{{ orden.falla_descripcion }}</dd>
+        {% if orden.diagnostico_tecnico %}
+        <dt>Diagnóstico técnico</dt>
+        <dd>{{ orden.diagnostico_tecnico }}</dd>
+        {% endif %}
+        {% if orden.solucion %}
+        <dt>Solución aplicada</dt>
+        <dd>{{ orden.solucion }}</dd>
+        {% endif %}
+        {% if orden.observaciones_estado %}
+        <dt>Observaciones al ingreso</dt>
+        <dd>{{ orden.observaciones_estado }}</dd>
+        {% endif %}
+    </dl>
+</div>
+
+{# --- Resumen económico --- #}
+{% if current_user.puede_ver_dinero() %}
+<div class="card" style="margin-bottom: var(--space-4);">
+    <div class="card-header">
+        <div class="card-title">Resumen económico</div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4);">
+        <div>
+            <div class="stat-label">Costo total</div>
+            <div class="stat-value">{{ orden.costo_total|mxn }}</div>
+        </div>
+        <div>
+            <div class="stat-label">Pagado</div>
+            <div class="stat-value" style="color: var(--accent);">{{ orden.total_pagado|mxn }}</div>
+        </div>
+        <div>
+            <div class="stat-label">Saldo pendiente</div>
+            <div class="stat-value" style="color: {% if orden.saldo > 0 %}var(--warning){% else %}var(--text-muted){% endif %};">
+                {{ orden.saldo|mxn }}
+            </div>
+        </div>
+    </div>
+
+    {% if orden.pagos %}
+    <table class="table" style="margin-top: var(--space-6);">
+        <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>Tipo</th>
+                <th>Método</th>
+                <th style="text-align: right;">Monto</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for pago in orden.pagos %}
+            <tr>
+                <td>{{ pago.fecha|fecha }}</td>
+                <td>{{ pago.tipo|capitalize }}</td>
+                <td>{{ pago.metodo|capitalize }}</td>
+                <td class="mono" style="text-align: right;">{{ pago.monto|mxn }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</div>
+{% endif %}
+
+{# --- Línea de tiempo (historial) --- #}
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">Historial</div>
+    </div>
+    <ol class="timeline">
+        {% for h in orden.historial %}
+        <li class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-content">
+                <div class="timeline-title">
+                    {% if h.estado_anterior %}
+                        <span style="color: var(--text-subtle);">{{ EstadoOrden.label(h.estado_anterior) }}</span>
+                        <span style="color: var(--text-subtle);">→</span>
+                    {% endif %}
+                    <strong>{{ EstadoOrden.label(h.estado_nuevo) }}</strong>
+                </div>
+                {% if h.nota %}
+                <div class="timeline-note">{{ h.nota }}</div>
+                {% endif %}
+                <div class="timeline-meta">{{ h.fecha|fecha }}</div>
+            </div>
+        </li>
+        {% endfor %}
+    </ol>
+</div>
+{% endblock %}

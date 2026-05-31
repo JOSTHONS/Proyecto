@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}Órdenes — {{ empresa_nombre }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Órdenes</h1>
+    <p class="page-subtitle">{{ ordenes|length }} {{ 'resultado' if ordenes|length == 1 else 'resultados' }}</p>
+</div>
+
+{# --- Tabs de filtro --- #}
+<div class="filter-tabs">
+    <a href="?estatus=activas" class="filter-tab {% if filtro == 'activas' %}active{% endif %}">Activas</a>
+    <a href="?estatus=listo_entrega" class="filter-tab {% if filtro == 'listo_entrega' %}active{% endif %}">Listas para entrega</a>
+    <a href="?estatus=cerradas" class="filter-tab {% if filtro == 'cerradas' %}active{% endif %}">Cerradas</a>
+    <a href="?estatus=todas" class="filter-tab {% if filtro == 'todas' %}active{% endif %}">Todas</a>
+</div>
+
+<div class="card" style="padding: 0;">
+    {% if ordenes %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Folio</th>
+                <th>Cliente</th>
+                <th>Equipo</th>
+                <th>Falla</th>
+                <th>Estado</th>
+                <th>Recibido</th>
+                <th style="text-align: right;">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for orden in ordenes %}
+            <tr style="cursor: pointer;" onclick="window.location='{{ url_for('ordenes.detalle', orden_id=orden.id) }}'">
+                <td class="mono">#{{ orden.folio }}</td>
+                <td>{{ orden.equipo.propietario.nombre_completo }}</td>
+                <td>{{ orden.equipo.descripcion_corta }}</td>
+                <td style="max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ orden.falla_descripcion }}</td>
+                <td>
+                    {% if orden.estatus == EstadoOrden.ENTREGADO %}
+                        <span class="badge badge-success">{{ orden.estatus_label }}</span>
+                    {% elif orden.estatus == EstadoOrden.LISTO_ENTREGA %}
+                        <span class="badge badge-accent">{{ orden.estatus_label }}</span>
+                    {% elif orden.estatus in [EstadoOrden.CANCELADO, EstadoOrden.NO_TIENE_REPARACION] %}
+                        <span class="badge badge-danger">{{ orden.estatus_label }}</span>
+                    {% elif orden.estatus in [EstadoOrden.ESPERANDO_AUTORIZACION, EstadoOrden.ESPERANDO_REFACCION] %}
+                        <span class="badge badge-warning">{{ orden.estatus_label }}</span>
+                    {% else %}
+                        <span class="badge badge-info">{{ orden.estatus_label }}</span>
+                    {% endif %}
+                </td>
+                <td>{{ orden.fecha_recibido|fecha('%d/%m %H:%M') }}</td>
+                <td class="mono" style="text-align: right;">{{ orden.costo_total|mxn }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty">
+        <div class="empty-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+        <div class="empty-title">Sin órdenes en este filtro</div>
+        <div class="empty-text">Prueba cambiando la pestaña de arriba.</div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

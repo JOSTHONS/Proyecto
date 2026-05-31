@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>404 — Página no encontrada</title>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+    <div class="error-shell">
+        <div>
+            <div class="error-code">404</div>
+            <h1 class="error-title">Esta página no existe</h1>
+            <p class="error-text">Revisa la URL o regresa al inicio.</p>
+            <a href="{{ url_for('main.index') }}" class="btn btn-primary">Volver al inicio</a>
+        </div>
+    </div>
+</body>
+</html>

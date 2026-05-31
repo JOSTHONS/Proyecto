@@ -1,0 +1,318 @@
+{% extends 'base.html' %}
+{% block title %}Nueva orden — {{ empresa_nombre }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Nueva orden</h1>
+    <p class="page-subtitle">
+        Cliente: <strong>{{ cliente.nombre_completo }}</strong>
+        <span style="color: var(--text-subtle);">·</span>
+        <span class="mono">{{ cliente.telefono }}</span>
+    </p>
+</div>
+
+<form method="POST" action="{{ url_for('recepcion.nueva_orden', cliente_id=cliente.id) }}" id="orden-form" novalidate>
+
+    {# ===== Identificación del equipo ===== #}
+    <div class="card" style="max-width: 880px;">
+        <div class="card-header">
+            <div class="card-title">Identificación del equipo</div>
+            <div class="card-hint">Si tienes serie/IMEI, lo capturas y autocompletamos los demás campos</div>
+        </div>
+
+        <div class="field">
+            <label class="field-label" for="serie">
+                Serie Apple (10-12 caracteres)
+                <span class="help-icon" data-help="El número de serie único del dispositivo. Para Apple: Ajustes → General → Información → Número de serie. Ejemplo: DNPV506UHXY1">?</span>
+            </label>
+            <div style="display: flex; gap: var(--space-2);">
+                <input type="text" name="serie" id="serie" class="field-input mono"
+                       value="{{ datos.serie or '' }}"
+                       placeholder="DNPVxxxxxxxx"
+                       maxlength="12"
+                       style="flex: 1; text-transform: uppercase;">
+                <button type="button" id="btn-lookup" class="btn btn-secondary"
+                        data-endpoint="{{ url_for('recepcion.api_lookup_serial') }}">
+                    Autocompletar
+                </button>
+            </div>
+            <div class="field-help" id="lookup-feedback">
+                Consulta nuestra API y autollenamos los demás campos.
+            </div>
+        </div>
+
+        <div class="field">
+            <label class="field-label" for="imei">
+                IMEI (14-17 dígitos, opcional)
+                <span class="help-icon" data-help="Identificador del módem celular. Marca *#06# en el teléfono o consulta Ajustes → General → Información.">?</span>
+            </label>
+            <input type="text" name="imei" id="imei" class="field-input mono"
+                   value="{{ datos.imei or '' }}"
+                   inputmode="numeric" maxlength="17">
+        </div>
+
+        {# Aviso de equipo recurrente / garantía #}
+        <div id="equipo-recurrente" style="display:none; margin: var(--space-3) 0;"></div>
+
+        {# Equipos previos del cliente #}
+        {% if equipos_previos %}
+        <div style="margin: var(--space-3) 0; padding: var(--space-3); background: var(--surface-2); border-radius: var(--radius-md); font-size: 0.875rem;">
+            <strong>📋 Equipos previos de este cliente:</strong>
+            <ul style="margin: var(--space-2) 0 0 0; padding-left: 1.5rem;">
+                {% for e in equipos_previos %}
+                <li>{{ e.descripcion_corta }} {% if e.numero_modelo %}<span class="mono">({{ e.numero_modelo }}){% endif %}</span></li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4);">
+            <div class="field">
+                <label class="field-label" for="tipo">
+                    Tipo de equipo *
+                    <span class="help-icon" data-help="iPhone, iPad, Mac, etc. Determina las marcas disponibles.">?</span>
+                </label>
+                <select name="tipo" id="tipo" class="field-input" required>
+                    <option value="">— Selecciona —</option>
+                    <option value="iPhone">iPhone</option>
+                    <option value="iPad">iPad</option>
+                    <option value="Mac">Mac</option>
+                    <option value="Watch">Apple Watch</option>
+                    <option value="AirPods">AirPods</option>
+                    <option value="Android">Android</option>
+                    <option value="Otro">Otro</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label class="field-label" for="marca">Marca *</label>
+                <select name="marca" id="marca" class="field-input" required>
+                    <option value="">— Primero selecciona tipo —</option>
+                </select>
+                <input type="text" name="marca_libre" id="marca_libre"
+                       class="field-input"
+                       placeholder="Escribe la marca"
+                       style="display:none; margin-top: var(--space-2);">
+            </div>
+
+            <div class="field" style="grid-column: 1 / -1;">
+                <label class="field-label" for="modelo">
+                    Modelo comercial *
+                    <span class="help-icon" data-help="El nombre con el que se vende el dispositivo. Por ejemplo: iPhone 13 Pro, MacBook Pro 14, Galaxy S24.">?</span>
+                </label>
+                <select name="modelo" id="modelo" class="field-input" required>
+                    <option value="">— Primero selecciona marca —</option>
+                </select>
+                <input type="text" name="modelo_libre" id="modelo_libre"
+                       class="field-input"
+                       placeholder="Escribe el modelo exacto"
+                       style="display:none; margin-top: var(--space-2);">
+            </div>
+
+            <div class="field" style="grid-column: 1 / -1;">
+                <label class="field-label" for="numero_modelo_select">
+                    Número de modelo
+                    <span class="help-icon" data-help="Para Apple: el código A#### que viene en la parte trasera o en Ajustes → Información → Número de modelo (un tap revela el código real). Identifica la variante regional del equipo.">?</span>
+                </label>
+                <select name="numero_modelo_select" id="numero_modelo_select"
+                        class="field-input mono"
+                        style="display: none;">
+                    <option value="">— Selecciona variante —</option>
+                </select>
+                <input type="text" name="numero_modelo_input" id="numero_modelo_input"
+                       class="field-input mono"
+                       placeholder="Ej: A2483, SM-G991B, XT2243-1..."
+                       style="display: none; text-transform: uppercase;">
+                <input type="text" name="numero_modelo_libre" id="numero_modelo_libre"
+                       class="field-input mono"
+                       placeholder="Escribe el número de modelo"
+                       style="display:none; margin-top: var(--space-2); text-transform: uppercase;">
+            </div>
+
+            <div class="field">
+                <label class="field-label" for="capacidad">Capacidad</label>
+                <select name="capacidad" id="capacidad" class="field-input">
+                    <option value="">— Selecciona capacidad —</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    {# ===== Diagnóstico ===== #}
+    <div class="card" style="max-width: 880px; margin-top: var(--space-4);">
+        <div class="card-header">
+            <div class="card-title">Diagnóstico inicial</div>
+            <div class="card-hint">Selecciona la falla común o describe una específica</div>
+        </div>
+
+        <div class="field">
+            <label class="field-label" for="falla_comun">
+                Falla más cercana *
+                <span class="help-icon" data-help="Elige la opción más cercana a lo que dice el cliente. Si nada coincide, elige 'Otra'.">?</span>
+            </label>
+            <select name="falla_comun" id="falla_comun" class="field-input">
+                <option value="">— Selecciona falla común —</option>
+            </select>
+        </div>
+
+        <div class="field">
+            <label class="field-label" for="falla_descripcion" id="falla_descripcion_label">
+                Detalles adicionales (opcional)
+            </label>
+            <textarea name="falla_descripcion" id="falla_descripcion" class="field-input"
+                      rows="2"
+                      placeholder="Más detalles que mencionó el cliente...">{{ datos.falla_descripcion or '' }}</textarea>
+        </div>
+
+        <div class="field">
+            <label class="field-label">Checklist al ingreso</label>
+            <div class="field-help" style="margin-bottom: var(--space-3);">
+                Marca lo que funciona correctamente AHORA. Respaldo legal si hay reclamo.
+            </div>
+            <div class="checklist-grid">
+                {% set checks = [
+                    ('chk_enciende', 'Enciende'),
+                    ('chk_pantalla', 'Pantalla sin daño'),
+                    ('chk_bocinas', 'Bocinas funcionan'),
+                    ('chk_camaras', 'Cámaras funcionan'),
+                    ('chk_microfono', 'Micrófono funciona'),
+                    ('chk_botones', 'Botones funcionan'),
+                    ('chk_puerto_carga', 'Puerto de carga'),
+                    ('chk_wifi', 'Wi-Fi / Bluetooth'),
+                ] %}
+                {% for field_name, label in checks %}
+                <label class="checklist-item">
+                    <input type="checkbox" name="{{ field_name }}"
+                           {% if datos.get(field_name) %}checked{% endif %}>
+                    <span>{{ label }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="field">
+            <label class="field-label" for="observaciones_estado">
+                Observaciones adicionales
+                <span class="help-icon" data-help="Daños visibles, golpes, líquido, etc. Esto puede salvar al taller de reclamos.">?</span>
+            </label>
+            <textarea name="observaciones_estado" id="observaciones_estado"
+                      class="field-input" rows="2"
+                      placeholder="Rayones visibles, golpes, líquido, etc.">{{ datos.observaciones_estado or '' }}</textarea>
+        </div>
+
+        <div class="field">
+            <label class="field-label" for="password_equipo">
+                Contraseña / patrón
+                <span class="help-icon" data-help="Necesaria para que el técnico pueda probar el equipo. Si está bloqueado, hay que pedírsela al cliente.">?</span>
+            </label>
+            <input type="text" name="password_equipo" id="password_equipo"
+                   class="field-input" value="{{ datos.password_equipo or '' }}"
+                   autocomplete="off">
+        </div>
+    </div>
+
+    {# ===== Dinero ===== #}
+    <div class="card" style="max-width: 880px; margin-top: var(--space-4);">
+        <div class="card-header">
+            <div class="card-title">Costo y anticipo</div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--space-4);">
+            <div class="field">
+                <label class="field-label" for="costo_total">Costo total estimado</label>
+                <input type="number" step="0.01" min="0" name="costo_total"
+                       id="costo_total" class="field-input mono"
+                       value="{{ datos.costo_total or '0' }}">
+            </div>
+            <div class="field">
+                <label class="field-label" for="anticipo">Anticipo recibido</label>
+                <input type="number" step="0.01" min="0" name="anticipo"
+                       id="anticipo" class="field-input mono"
+                       value="{{ datos.anticipo or '0' }}">
+                <div id="anticipo-help" class="field-help"></div>
+            </div>
+            <div class="field">
+                <label class="field-label" for="metodo_anticipo">Método del anticipo</label>
+                <select name="metodo_anticipo" id="metodo_anticipo" class="field-input">
+                    <option value="efectivo">Efectivo</option>
+                    <option value="tarjeta">Tarjeta</option>
+                    <option value="transferencia">Transferencia</option>
+                </select>
+            </div>
+            <div class="field">
+                <label class="field-label" for="fecha_promesa">Fecha de promesa</label>
+                <input type="datetime-local" name="fecha_promesa"
+                       id="fecha_promesa" class="field-input"
+                       value="{{ datos.fecha_promesa or '' }}">
+            </div>
+            <div class="field" style="grid-column: 2 / -1;">
+                <label class="checklist-item" style="margin-top: var(--space-6);">
+                    <input type="checkbox" name="quiere_factura" id="quiere_factura"
+                           {% if datos.quiere_factura %}checked{% endif %}>
+                    <span>El cliente quiere factura (CFDI)</span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    {# ===== Datos fiscales ===== #}
+    <div class="card" id="panel_fiscal" style="max-width: 880px; margin-top: var(--space-4); display: none;">
+        <div class="card-header">
+            <div class="card-title">Datos fiscales del cliente</div>
+            <div class="card-hint">Necesarios para emitir CFDI</div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4);">
+            <div class="field">
+                <label class="field-label" for="rfc">
+                    RFC
+                    <span class="help-icon" data-help="Formato: 13 caracteres persona física (LOPM850315HK5), 12 para persona moral.">?</span>
+                </label>
+                <input type="text" name="rfc" id="rfc" class="field-input mono"
+                       maxlength="13" style="text-transform: uppercase;"
+                       value="{{ cliente.rfc or '' }}">
+            </div>
+            <div class="field">
+                <label class="field-label" for="razon_social">Razón social / Nombre fiscal</label>
+                <input type="text" name="razon_social" id="razon_social"
+                       class="field-input" value="{{ cliente.razon_social or '' }}">
+            </div>
+            <div class="field">
+                <label class="field-label" for="regimen_fiscal">Régimen fiscal</label>
+                <select name="regimen_fiscal" id="regimen_fiscal" class="field-input">
+                    <option value="">— Selecciona —</option>
+                    <option value="612">612 — Personas Físicas con Act. Empresariales</option>
+                    <option value="621">621 — Incorporación Fiscal</option>
+                    <option value="625">625 — Plataformas Tecnológicas</option>
+                    <option value="626">626 — RESICO Personas Físicas</option>
+                    <option value="601">601 — General de Ley Personas Morales</option>
+                    <option value="603">603 — Personas Morales con Fines no Lucrativos</option>
+                    <option value="605">605 — Sueldos y Salarios</option>
+                    <option value="606">606 — Arrendamiento</option>
+                </select>
+            </div>
+            <div class="field">
+                <label class="field-label" for="uso_cfdi">Uso de CFDI</label>
+                <select name="uso_cfdi" id="uso_cfdi" class="field-input">
+                    <option value="">— Selecciona —</option>
+                    <option value="G03">G03 — Gastos en general</option>
+                    <option value="G01">G01 — Adquisición de mercancías</option>
+                    <option value="G02">G02 — Devoluciones, descuentos o bonificaciones</option>
+                    <option value="P01">P01 — Por definir</option>
+                    <option value="D01">D01 — Honorarios médicos</option>
+                    <option value="S01">S01 — Sin efectos fiscales</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div style="display: flex; gap: var(--space-3); margin-top: var(--space-6);">
+        <button type="submit" class="btn btn-primary">Crear orden e imprimir ticket</button>
+        <a href="{{ url_for('recepcion.buscar') }}" class="btn btn-secondary">Cancelar</a>
+    </div>
+</form>
+
+<script src="{{ url_for('static', filename='js/catalogo_dispositivos.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones.js') }}"></script>
+<script src="{{ url_for('static', filename='js/tooltips.js') }}"></script>
+<script src="{{ url_for('static', filename='js/recepcion.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>500 — Algo se rompió</title>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+    <div class="error-shell">
+        <div>
+            <div class="error-code">500</div>
+            <h1 class="error-title">Algo se rompió</h1>
+            <p class="error-text">Tuvimos un problema procesando tu solicitud. Inténtalo de nuevo en un momento.</p>
+            <a href="{{ url_for('main.index') }}" class="btn btn-primary">Volver al inicio</a>
+        </div>
+    </div>
+</body>
+</html>

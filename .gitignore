@@ -1,0 +1,76 @@
+# =====================================================
+# Python
+# =====================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# =====================================================
+# Entorno virtual (cada quien crea el suyo)
+# =====================================================
+venv/
+env/
+.venv/
+ENV/
+
+# =====================================================
+# Variables de entorno (NUNCA subir secrets)
+# =====================================================
+.env
+.env.local
+.env.production
+.env.*.local
+
+# =====================================================
+# Base de datos local (cada quien tiene la suya)
+# =====================================================
+instance/
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# =====================================================
+# IDEs / Editores
+# =====================================================
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# =====================================================
+# Logs y temporales
+# =====================================================
+*.log
+*.tmp
+logs/
+.cache/
+
+# =====================================================
+# Uploads / Storage local
+# =====================================================
+uploads/
+storage/
+fotos_equipos/
+
+# =====================================================
+# Migrations (cuando las generemos, se sube migrations/
+# pero no migrations/__pycache__)
+# =====================================================
+# migrations/__pycache__/
+
+# =====================================================
+# Archivos de empaquetado viejos
+# =====================================================
+manzanita_fase*.zip
+manzanita_completo.zip
+manzanita_fix_*.zip
+
+*.zip

@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% block title %}Cliente nuevo — {{ empresa_nombre }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Cliente nuevo</h1>
+    <p class="page-subtitle">No encontramos a alguien con ese teléfono. Registra al cliente para continuar.</p>
+</div>
+
+<form method="POST" action="{{ url_for('recepcion.cliente_nuevo') }}" novalidate>
+    <div class="card" style="max-width: 760px;">
+        <div class="card-header">
+            <div class="card-title">Datos personales</div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--space-4);">
+            <div class="field">
+                <label class="field-label" for="nombre">
+                    Nombre(s) *
+                    <span class="help-icon" data-help="Solo el nombre o nombres, sin apellidos. Por ejemplo: 'Juan Carlos'">?</span>
+                </label>
+                <input type="text" name="nombre" id="nombre" class="field-input"
+                       value="{{ datos.nombre or '' }}"
+                       maxlength="50"
+                       pattern="[A-Za-zÁÉÍÓÚáéíóúÑñÜü ]{2,50}"
+                       required autofocus>
+            </div>
+            <div class="field">
+                <label class="field-label" for="apellido_paterno">Apellido paterno *</label>
+                <input type="text" name="apellido_paterno" id="apellido_paterno"
+                       class="field-input"
+                       value="{{ datos.apellido_paterno or '' }}"
+                       maxlength="50" required>
+            </div>
+            <div class="field">
+                <label class="field-label" for="apellido_materno">
+                    Apellido materno
+                    <span class="help-icon" data-help="Opcional. Algunas personas no tienen apellido materno.">?</span>
+                </label>
+                <input type="text" name="apellido_materno" id="apellido_materno"
+                       class="field-input"
+                       value="{{ datos.apellido_materno or '' }}"
+                       maxlength="50">
+            </div>
+            <div class="field">
+                <label class="field-label" for="telefono">
+                    Teléfono (10 dígitos) *
+                    <span class="help-icon" data-help="10 dígitos sin espacios. Ejemplo: 5512345678">?</span>
+                </label>
+                <input type="tel" name="telefono" id="telefono" class="field-input mono"
+                       value="{{ datos.telefono or '' }}"
+                       inputmode="numeric" pattern="\d{10}" maxlength="10" required>
+            </div>
+            <div class="field" style="grid-column: 2 / -1;">
+                <label class="field-label" for="email">Correo electrónico</label>
+                <input type="email" name="email" id="email" class="field-input"
+                       value="{{ datos.email or '' }}"
+                       placeholder="Para enviarle el seguimiento de su equipo">
+                <div class="field-help">Si lo proporciona, le mandamos el link de seguimiento.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="max-width: 760px; margin-top: var(--space-4);">
+        <div class="card-header">
+            <div class="card-title">Dirección</div>
+            <div class="card-hint">Empieza por el CP, autocompletamos lo demás</div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 2fr; gap: var(--space-4);">
+            <div class="field">
+                <label class="field-label" for="codigo_postal">Código postal</label>
+                <input type="text" name="codigo_postal" id="codigo_postal"
+                       class="field-input mono"
+                       value="{{ datos.codigo_postal or '' }}"
+                       inputmode="numeric" pattern="\d{5}" maxlength="5">
+                <div class="field-help" id="cp-feedback">5 dígitos del CP de México.</div>
+            </div>
+            <div class="field">
+                <label class="field-label" for="colonia">Colonia</label>
+                <input type="text" name="colonia" id="colonia" class="field-input"
+                       value="{{ datos.colonia or '' }}">
+            </div>
+            <div class="field">
+                <label class="field-label" for="ciudad">Ciudad / Municipio</label>
+                <input type="text" name="ciudad" id="ciudad" class="field-input"
+                       value="{{ datos.ciudad or '' }}">
+            </div>
+            <div class="field">
+                <label class="field-label" for="estado">Estado</label>
+                <input type="text" name="estado" id="estado" class="field-input"
+                       value="{{ datos.estado or '' }}">
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--space-4);">
+            <div class="field">
+                <label class="field-label" for="calle">Calle</label>
+                <input type="text" name="calle" id="calle" class="field-input"
+                       value="{{ datos.calle or '' }}"
+                       placeholder="Av. Reforma">
+            </div>
+            <div class="field">
+                <label class="field-label" for="numero_exterior">
+                    # Exterior
+                    <span class="help-icon" data-help="El número visible desde la calle">?</span>
+                </label>
+                <input type="text" name="numero_exterior" id="numero_exterior"
+                       class="field-input mono"
+                       value="{{ datos.numero_exterior or '' }}"
+                       maxlength="20">
+            </div>
+            <div class="field">
+                <label class="field-label" for="numero_interior">
+                    # Interior
+                    <span class="help-icon" data-help="Depto, oficina, casa interior. Dejar vacío si no aplica.">?</span>
+                </label>
+                <input type="text" name="numero_interior" id="numero_interior"
+                       class="field-input mono"
+                       value="{{ datos.numero_interior or '' }}"
+                       maxlength="20"
+                       placeholder="Opcional">
+            </div>
+        </div>
+    </div>
+
+    <div style="display: flex; gap: var(--space-3); margin-top: var(--space-6);">
+        <button type="submit" class="btn btn-primary">Guardar y continuar</button>
+        <a href="{{ url_for('recepcion.buscar') }}" class="btn btn-secondary">Cancelar</a>
+    </div>
+</form>
+
+<script src="{{ url_for('static', filename='js/validaciones.js') }}"></script>
+<script src="{{ url_for('static', filename='js/sepomex.js') }}"></script>
+<script src="{{ url_for('static', filename='js/tooltips.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const V = window.MANZANITA_VALIDATORS;
+  V.soloLetras(document.getElementById('nombre'));
+  V.soloLetras(document.getElementById('apellido_paterno'));
+  V.soloLetras(document.getElementById('apellido_materno'));
+  V.soloDigitos(document.getElementById('telefono'), 10);
+  V.soloDigitos(document.getElementById('codigo_postal'), 5);
+
+  V.attach(document.getElementById('nombre'), V.nombre, {
+    obligatorio: true,
+    msgInvalido: 'Solo letras y espacios (mínimo 2).',
+  });
+  V.attach(document.getElementById('apellido_paterno'), V.nombre, {
+    obligatorio: true,
+    msgInvalido: 'Solo letras y espacios.',
+  });
+  V.attach(document.getElementById('apellido_materno'), V.nombre, {
+    msgInvalido: 'Solo letras y espacios.',
+  });
+  V.attach(document.getElementById('telefono'), V.telefono, {
+    obligatorio: true,
+    msgInvalido: '10 dígitos exactos.',
+  });
+  V.attach(document.getElementById('codigo_postal'), V.cp, {
+    msgInvalido: 'CP debe tener 5 dígitos.',
+  });
+  V.attach(document.getElementById('email'), V.email, {
+    msgInvalido: 'Email inválido.',
+  });
+
+  sepomexAutollenado({
+    cpInput: document.getElementById('codigo_postal'),
+    coloniaInput: document.getElementById('colonia'),
+    ciudadInput: document.getElementById('ciudad'),
+    estadoInput: document.getElementById('estado'),
+    feedbackEl: document.getElementById('cp-feedback'),
+  });
+});
+</script>
+{% endblock %}

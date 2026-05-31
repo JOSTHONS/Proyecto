@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% block title %}Mi taller — {{ empresa_nombre }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Tu taller</h1>
+    <p class="page-subtitle">{{ total_activas }} {{ 'equipos activos' if total_activas != 1 else 'equipo activo' }} en este momento</p>
+</div>
+
+<div class="stat-grid">
+    <div class="stat">
+        <div class="stat-label">Asignadas a ti</div>
+        <div class="stat-value">{{ asignadas_a_mi|length }}</div>
+        <div class="stat-meta">Equipos que tienes que reparar</div>
+    </div>
+    <div class="stat">
+        <div class="stat-label">Sin técnico</div>
+        <div class="stat-value">{{ sin_asignar|length }}</div>
+        <div class="stat-meta">Equipos en cola, sin asignación</div>
+    </div>
+</div>
+
+{# Asignadas al técnico actual #}
+<div class="card" style="margin-bottom: var(--space-6);">
+    <div class="card-header">
+        <div class="card-title">Asignadas a ti</div>
+        <div class="card-hint">Ordenadas por antigüedad</div>
+    </div>
+
+    {% if asignadas_a_mi %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Folio</th>
+                <th>Equipo</th>
+                <th>Falla reportada</th>
+                <th>Estado</th>
+                <th>Recibido</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for orden in asignadas_a_mi %}
+            <tr>
+                <td class="mono">#{{ orden.folio }}</td>
+                <td>{{ orden.equipo.descripcion_corta }}</td>
+                <td>{{ orden.falla_descripcion|truncate(60) }}</td>
+                <td><span class="badge badge-accent">{{ orden.estatus_label }}</span></td>
+                <td>{{ orden.fecha_recibido|fecha('%d/%m %H:%M') }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty">
+        <div class="empty-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div class="empty-title">Sin trabajos asignados</div>
+        <div class="empty-text">Cuando te asignen un equipo, aparecerá aquí.</div>
+    </div>
+    {% endif %}
+</div>
+
+{# Pool sin asignar #}
+{% if sin_asignar %}
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">Sin asignar</div>
+        <div class="card-hint">Equipos esperando técnico</div>
+    </div>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Folio</th>
+                <th>Equipo</th>
+                <th>Falla</th>
+                <th>Recibido</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for orden in sin_asignar %}
+            <tr>
+                <td class="mono">#{{ orden.folio }}</td>
+                <td>{{ orden.equipo.descripcion_corta }}</td>
+                <td>{{ orden.falla_descripcion|truncate(60) }}</td>
+                <td>{{ orden.fecha_recibido|fecha('%d/%m %H:%M') }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}

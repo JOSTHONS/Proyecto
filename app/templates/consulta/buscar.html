@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}Consultar — {{ empresa_nombre }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Consultar orden</h1>
+    <p class="page-subtitle">Busca por folio, teléfono o nombre del cliente.</p>
+</div>
+
+<div class="card" style="max-width: 600px; margin-bottom: var(--space-6);">
+    <form method="POST" action="{{ url_for('consulta.buscar') }}">
+        <div class="field" style="margin-bottom: 0;">
+            <label class="field-label" for="busqueda">Búsqueda</label>
+            <div style="display: flex; gap: var(--space-2);">
+                <input type="text" name="busqueda" id="busqueda" class="field-input"
+                       value="{{ busqueda or '' }}"
+                       placeholder="#00001, 5512345678, o Juan Pérez"
+                       autofocus required
+                       style="flex: 1; font-size: 1.1rem;">
+                <button type="submit" class="btn btn-primary">Buscar</button>
+            </div>
+            <div class="field-help">
+                Si encontramos una sola orden, te llevamos directo al detalle.
+            </div>
+        </div>
+    </form>
+</div>
+
+{% if resultados is not none %}
+    {% if resultados %}
+    <div class="card" style="padding: 0;">
+        <div style="padding: var(--space-4) var(--space-6); border-bottom: 1px solid var(--border);">
+            <div class="card-title">{{ resultados|length }} resultados</div>
+        </div>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Folio</th>
+                    <th>Cliente</th>
+                    <th>Equipo</th>
+                    <th>Estado</th>
+                    <th>Recibido</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for orden in resultados %}
+                <tr style="cursor: pointer;" onclick="window.location='{{ url_for('ordenes.detalle', orden_id=orden.id) }}'">
+                    <td class="mono">#{{ orden.folio }}</td>
+                    <td>{{ orden.equipo.propietario.nombre_completo }}</td>
+                    <td>{{ orden.equipo.descripcion_corta }}</td>
+                    <td><span class="badge">{{ orden.estatus_label }}</span></td>
+                    <td>{{ orden.fecha_recibido|fecha('%d/%m/%Y') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="card">
+        <div class="empty">
+            <div class="empty-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </div>
+            <div class="empty-title">Sin resultados para "{{ busqueda }}"</div>
+            <div class="empty-text">Verifica el folio, teléfono o nombre.</div>
+        </div>
+    </div>
+    {% endif %}
+{% endif %}
+{% endblock %}
